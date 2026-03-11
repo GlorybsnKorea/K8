@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>부선의 한쪽 현측에서 예인시 안내 — 예인선 매뉴얼 제5장</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#06101f;--panel:rgba(8,22,42,0.94);--emerald:#00c896;--cyan:#00d4ff;--green:#00ff88;
+  --yellow:#ffd500;--red:#ff4455;--orange:#ff8844;--text:#c8dae8;--muted:#5a7a96}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--navy);font-family:'IBM Plex Sans',sans-serif;color:var(--text)}
+canvas#sea{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0}
+canvas#main{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;justify-content:space-between;align-items:flex-start;
+  padding:14px 28px;background:linear-gradient(180deg,rgba(6,16,31,0.97) 0%,rgba(6,16,31,0.7) 70%,transparent 100%);pointer-events:none}
+.topbar *{pointer-events:auto}
+.logo-area h1{font-family:'Orbitron',sans-serif;font-weight:800;font-size:clamp(0.74em,1.5vw,1.1em);
+  background:linear-gradient(135deg,#00c896 0%,#00d4ff 50%,#00c896 100%);background-size:200% auto;
+  animation:shim 4s linear infinite;-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2.5px}
+@keyframes shim{0%{background-position:200% center}100%{background-position:-200% center}}
+.logo-area .sub{font-size:0.6em;color:var(--muted);letter-spacing:1.5px;margin-top:3px;font-family:'JetBrains Mono',monospace}
+.info-panel{position:fixed;top:56px;left:18px;width:clamp(260px,22vw,330px);z-index:100;
+  background:var(--panel);border:1px solid rgba(0,200,150,0.2);border-radius:16px;padding:0;
+  backdrop-filter:blur(16px);box-shadow:0 10px 50px rgba(0,0,0,0.5);overflow:hidden}
+.panel-header{padding:14px 18px 10px;background:linear-gradient(135deg,rgba(0,200,150,0.08),rgba(0,212,255,0.04));
+  border-bottom:1px solid rgba(0,200,150,0.1)}
+.phase-tag{font-family:'JetBrains Mono',monospace;font-size:0.56em;font-weight:600;color:var(--emerald);
+  letter-spacing:3px;text-transform:uppercase;margin-bottom:5px;display:flex;align-items:center;gap:8px}
+.phase-tag::before{content:'';width:16px;height:2px;background:var(--emerald);border-radius:1px}
+.phase-name{font-family:'Orbitron',sans-serif;font-size:clamp(0.74em,1vw,0.95em);font-weight:700;color:#fff;line-height:1.3}
+.panel-body{padding:12px 16px;max-height:50vh;overflow-y:auto}
+.panel-desc{font-size:0.7em;color:#8aaccc;line-height:1.7;margin-bottom:10px;white-space:pre-line}
+.params{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pm{padding:6px 8px;border-radius:8px;text-align:center;background:rgba(0,200,150,0.04);border:1px solid rgba(0,200,150,0.08)}
+.pm-k{font-family:'JetBrains Mono',monospace;font-size:0.48em;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:1px}
+.pm-v{font-family:'Orbitron',sans-serif;font-size:0.72em;font-weight:700;color:var(--green)}
+.pm-v.y{color:var(--yellow)}.pm-v.r{color:var(--red)}.pm-v.c{color:var(--cyan)}.pm-v.e{color:var(--emerald)}.pm-v.o{color:var(--orange)}
+.warn-box{position:fixed;bottom:96px;right:18px;width:clamp(240px,20vw,300px);z-index:100;
+  background:rgba(50,15,5,0.92);border:1px solid rgba(255,68,85,0.3);border-radius:14px;
+  padding:14px 16px;backdrop-filter:blur(12px);opacity:0;transform:translateY(10px);transition:all 0.5s;pointer-events:none}
+.warn-box.show{opacity:1;transform:translateY(0);pointer-events:auto}
+.warn-box h4{font-family:'Orbitron',sans-serif;font-size:0.54em;font-weight:700;color:var(--red);
+  letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.warn-box h4::before{content:'⚠'}
+.warn-box p{font-size:0.64em;color:#cc8080;line-height:1.6}
+.ctrl-bar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:200;display:flex;align-items:center;gap:9px;
+  background:var(--panel);border:1px solid rgba(0,200,150,0.2);border-radius:60px;padding:7px 20px;
+  backdrop-filter:blur(16px);box-shadow:0 6px 30px rgba(0,0,0,0.4)}
+.cb{width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(0,200,150,0.4);background:rgba(0,200,150,0.05);
+  color:var(--emerald);font-size:0.9em;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0}
+.cb:hover{background:rgba(0,200,150,0.15)}.cb:active{transform:scale(0.9)}
+.cb.off{opacity:0.25;pointer-events:none}
+.cb.auto-on{border-color:var(--green);color:var(--green);background:rgba(0,255,136,0.08)}
+.dots{display:flex;gap:4px;margin:0 6px}
+.dt{width:7px;height:7px;border-radius:50%;cursor:pointer;background:rgba(0,200,150,0.15);border:1px solid rgba(0,200,150,0.2);transition:all 0.35s}
+.dt.on{background:var(--emerald);box-shadow:0 0 8px var(--emerald);transform:scale(1.3)}.dt:hover{background:rgba(0,200,150,0.4)}
+.cnt{font-family:'Orbitron',sans-serif;font-size:0.6em;color:var(--muted);min-width:52px;text-align:center}
+.auto-tag{font-family:'JetBrains Mono',monospace;font-size:0.48em;color:var(--green);letter-spacing:2px;opacity:0;transition:opacity 0.3s}.auto-tag.on{opacity:1}
+.copy{position:fixed;bottom:4px;right:18px;font-size:0.52em;color:#1e3450;z-index:50;font-family:'JetBrains Mono',monospace}
+</style>
+</head>
+<body>
+<canvas id="sea"></canvas><canvas id="main"></canvas>
+<div class="topbar">
+  <div class="logo-area">
+    <h1>부선의 한쪽 현측에서 예인시 안내</h1>
+    <div class="sub">예인선 매뉴얼 &bull; 제1편 제5장 &bull; 측면에서 예인 시 중심 이동과 조타</div>
+  </div>
+</div>
+<div class="info-panel">
+  <div class="panel-header"><div class="phase-tag" id="pTag"></div><div class="phase-name" id="pName"></div></div>
+  <div class="panel-body"><div class="panel-desc" id="pDesc"></div><div class="params" id="pParams"></div></div>
+</div>
+<div class="warn-box" id="warnBox">
+  <h4>안전 경고</h4>
+  <p id="warnTxt"></p>
+</div>
+<div class="ctrl-bar">
+  <button class="cb" id="bPrev" onclick="go(-1)">&#9664;</button>
+  <div class="dots" id="dots"></div>
+  <button class="cb" id="bNext" onclick="go(1)">&#9654;</button>
+  <div style="width:1px;height:22px;background:rgba(0,200,150,0.15);margin:0 2px"></div>
+  <button class="cb" id="bAuto" onclick="toggleAuto()">&#9654;&#9654;</button>
+  <div class="auto-tag" id="aTag">자동</div>
+  <div class="cnt" id="cnt">1/8</div>
+</div>
+<div class="copy"><div>
+<footer style="text-align: center; padding: 20px; color: #666; font-size: 14px;">
+    <p>&copy; 2026 G.Y.Lee . All rights reserved.</p>
+</footer></div>
+</div>
+
+<script>
+const PI=Math.PI,W2=()=>innerWidth,H2=()=>innerHeight;
+
+const PH=[
+  { tag:"1단계 / 전체 8단계", name:"무게중심 이동",
+    desc:"예인선(폭 9.5m)이 부선(폭 26.5m) 옆에 결합되면, 합산 중심선이 크게 이동합니다.\n\n부선 단독: 중심 13.25m (26.5/2)\n예인선 단독: 중심 4.75m (9.5/2)\n합산: 총 36m → 중심 18m\n\n실제 선회점은 합산 중심으로 이동합니다 — 개별 선박의 중심이 아닙니다.",
+    params:[{k:"부선 폭",v:"26.5 m",c:"y"},{k:"예인선 폭",v:"9.5 m",c:"e"},{k:"합산",v:"36 m",c:"c"},{k:"중심",v:"18 m",c:""}],
+    warn:"", mode:'center' },
+
+  { tag:"2단계 / 전체 8단계", name:"각도 참조 안내",
+    desc:"병렬 예인 시 조타각 참조:\n\n0° = 직진 (편향 없음)\n22.5° = 미세 각도\n45° = 중간 각도\n67.5° = 큰 각도\n90° = 최대 (수직)\n\n각도는 합산 침로에서의 중심선 편차를 나타냅니다.",
+    params:[{k:"0°",v:"직진",c:""},{k:"22.5°",v:"미세",c:"e"},{k:"45°",v:"중간",c:"y"},{k:"90°",v:"최대",c:"r"}],
+    warn:"", mode:'angle' },
+
+  { tag:"3단계 / 전체 8단계", name:"예인선 위치: 선미 접안",
+    desc:"예인선은 부선의 가능한 한 뒤쪽(선미)에 접안해야 합니다.\n\n선미 정렬 위치의 장점:\n→ 침로 변경이 용이\n→ 조타 지렛대 효과 향상\n→ 프로펠러 추력이 더 효과적\n\n중앙부에 위치하면 편향된 선회점으로 인해 조타가 매우 어려워집니다.",
+    params:[{k:"예인선 위치",v:"최후미",c:"e"},{k:"이유",v:"지렛대 효과",c:"y"},{k:"프로펠러",v:"선미부",c:"c"},{k:"효과",v:"용이한 선회",c:""}],
+    warn:"", mode:'position' },
+
+  { tag:"4단계 / 전체 8단계", name:"전진 예인 — 침로 유지",
+    desc:"정상 전진 예인 설정:\n\n우현 조타: 전진 70°\n좌현 조타: 전진 90°\n\n비대칭 조타로 편향된 중심을 보상합니다. 예인선이 부선 쪽으로 약간 조타하여 합산 직진 침로를 유지합니다.",
+    params:[{k:"우현 조타",v:"전진 70°",c:"c"},{k:"좌현 조타",v:"전진 90°",c:"y"},{k:"모드",v:"전진",c:"e"},{k:"침로",v:"유지",c:""}],
+    warn:"", mode:'forward' },
+
+  { tag:"5단계 / 전체 8단계", name:"비상 정지",
+    desc:"병렬 예인 중 비상 정지:\n\n우현 조타: 후진 90°\n좌현 조타: 후진 60°~20°\n\n속도, 조류, 바람 조건에 따라 좌현 각도를 조정하세요. 비대칭 후진 추력으로 합선체의 제어 불능 회전을 방지합니다.",
+    params:[{k:"우현 조타",v:"후진 90°",c:"r"},{k:"좌현 조타",v:"후진 60~20°",c:"o"},{k:"모드",v:"비상정지",c:"r"},{k:"조정",v:"속도/바람",c:"y"}],
+    warn:"속도, 조류, 바람에 따라 좌현 후진 각도를 조정하세요. 속도가 높을수록 → 좌현 각도를 낮추세요 (60°→20°).", mode:'stop' },
+
+  { tag:"6단계 / 전체 8단계", name:"후진 예인 (항내)",
+    desc:"협소한 항내 또는 제한 수역에서의 후진 예인:\n\n우현 조타: 후진 70°~75°\n좌현 조타: 후진 70°~75°\n\n거의 대칭적인 후진 추력입니다. 조합 핸들 RED 방향 사용 가능하나, 안전을 위해 양쪽 기관의 동시 출력 변경은 피하세요.",
+    params:[{k:"우현 조타",v:"후진 70~75°",c:"o"},{k:"좌현 조타",v:"후진 70~75°",c:"o"},{k:"모드",v:"후진",c:"y"},{k:"구역",v:"항내",c:"c"}],
+    warn:"항내 병렬 예인 중 조합 핸들을 사용하지 마세요. 비대칭 기관 출력 급변은 선체 손상과 로프 파단을 유발합니다.", mode:'reverse' },
+
+  { tag:"7단계 / 전체 8단계", name:"예인줄 안전 — 로프 각도",
+    desc:"예인줄(로프)의 각도가 예인 안전성을 결정합니다:\n\n① 작은 각도 → 매우 안전\n    줄이 거의 평행, 편향 최소\n② 중간 각도 → 안전하나 조정 필요\n    지속적인 조타 보정 필요\n③ 큰 각도 → 매우 위험\n    로프에 과도한 힘, 파단 위험\n\n예인 중 항상 로프 각도를 감시하세요.",
+    params:[{k:"작은 각",v:"매우 안전",c:"e"},{k:"중간 각",v:"조정 필요",c:"y"},{k:"큰 각",v:"위험",c:"r"},{k:"감시",v:"상시",c:"c"}],
+    warn:"", mode:'tugline' },
+
+  { tag:"8단계 / 전체 8단계", name:"예인 중 실제 침로",
+    desc:"핵심 포인트: 실제 예인 중 선수 침로는 개별 선박의 중심선을 통과하지 않습니다.\n\n대신, 선수 침로는 부선 + 예인선 합선체의 합산 중심선을 통과합니다.\n\n이는 예인선이 항상 부선 쪽으로 약간 조타하는 것처럼 보인다는 의미입니다 — 이것이 정상이며 올바른 상태입니다.",
+    params:[{k:"침로",v:"합산 중심선",c:"e"},{k:"아님",v:"개별 중심선",c:"r"},{k:"외관",v:"약간 편향",c:"y"},{k:"상태",v:"정상",c:""}],
+    warn:"", mode:'heading' },
+];
+
+let cur=0,frame=0,autoPlay=false,autoTmr=null;
+const sea=document.getElementById('sea'),sCtx=sea.getContext('2d');
+const cv=document.getElementById('main'),ctx=cv.getContext('2d');
+function resize(){sea.width=cv.width=innerWidth;sea.height=cv.height=innerHeight}
+resize();addEventListener('resize',resize);
+function lerp(a,b,t){return a+(b-a)*t}
+
+// ── UI ──
+function upUI(){
+  const p=PH[cur];
+  document.getElementById('pTag').textContent=p.tag;
+  document.getElementById('pName').textContent=p.name;
+  document.getElementById('pDesc').textContent=p.desc;
+  document.getElementById('cnt').textContent=`${cur+1}/${PH.length}`;
+  document.getElementById('pParams').innerHTML=p.params.map(o=>
+    `<div class="pm"><div class="pm-k">${o.k}</div><div class="pm-v ${o.c}">${o.v}</div></div>`).join('');
+  document.getElementById('dots').innerHTML=PH.map((_,i)=>
+    `<div class="dt ${i===cur?'on':''}" onclick="goTo(${i})"></div>`).join('');
+  document.getElementById('bPrev').classList.toggle('off',cur===0);
+  const wb=document.getElementById('warnBox');
+  if(p.warn){wb.classList.add('show');document.getElementById('warnTxt').textContent=p.warn;}
+  else wb.classList.remove('show');
+}
+function go(d){const n=cur+d;if(n>=0&&n<PH.length){cur=n;upUI()}else if(autoPlay)toggleAuto()}
+function goTo(i){cur=i;upUI()}
+function toggleAuto(){autoPlay=!autoPlay;document.getElementById('aTag').classList.toggle('on',autoPlay);
+  document.getElementById('bAuto').classList.toggle('auto-on',autoPlay);
+  if(autoPlay)autoTmr=setInterval(()=>go(1),6000);else clearInterval(autoTmr)}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')go(1);
+  else if(e.key==='ArrowLeft')go(-1);else if(e.key==='a')toggleAuto()});
+
+// ── SEA ──
+let sf=0;
+function drawSea(){const W=sea.width,H=sea.height;
+  const g=sCtx.createRadialGradient(W*0.5,H*0.5,0,W*0.5,H*0.5,W*0.8);
+  g.addColorStop(0,'#0b2838');g.addColorStop(0.5,'#081e30');g.addColorStop(1,'#050e1c');
+  sCtx.fillStyle=g;sCtx.fillRect(0,0,W,H);
+  const st=14;
+  for(let x=0;x<W;x+=st)for(let y=0;y<H;y+=st){const s=0.007;
+    let v=Math.sin(x*s*1.3+sf*0.008+Math.sin(y*s*0.8+sf*0.004)*1.6)+Math.sin(y*s*1.1-sf*0.006)*0.7;
+    v=(v+2.4)/4.8;if(v>0.55){const b=(v-0.55)/0.45;
+      sCtx.fillStyle=`rgba(${20+b*40|0},${100+b*50|0},${150+b*40|0},${(b*0.06).toFixed(3)})`;sCtx.fillRect(x,y,st,st);}}
+  sf++;
+}
+setInterval(drawSea,50);
+
+// ════════════════════════════════════════
+// DRAWING FUNCTIONS
+// ════════════════════════════════════════
+
+// Draw the combined barge + tug unit (top-down view, heading UP)
+function drawUnit(cx,cy,scale,showDims,heading){
+  const bW=26.5*scale, tW=9.5*scale, bL=80*scale, tL=35*scale;
+  const totalW=bW+tW;
+  const bx=cx-totalW/2, tx=cx-totalW/2+bW;
+  const rot=heading||0;
+
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.translate(-cx,-cy);
+
+  // Barge hull
+  const bg=ctx.createLinearGradient(bx,0,bx+bW,0);
+  bg.addColorStop(0,'#2a3e52');bg.addColorStop(0.5,'#324858');bg.addColorStop(1,'#2e4250');
+  ctx.fillStyle=bg;
+  ctx.beginPath();ctx.moveTo(bx+4,cy-bL/2);ctx.lineTo(bx+bW-4,cy-bL/2);
+  ctx.quadraticCurveTo(bx+bW,cy-bL/2,bx+bW,cy-bL/2+6);
+  ctx.lineTo(bx+bW,cy+bL/2-6);ctx.quadraticCurveTo(bx+bW,cy+bL/2,bx+bW-4,cy+bL/2);
+  ctx.lineTo(bx+4,cy+bL/2);ctx.quadraticCurveTo(bx,cy+bL/2,bx,cy+bL/2-6);
+  ctx.lineTo(bx,cy-bL/2+6);ctx.quadraticCurveTo(bx,cy-bL/2,bx+4,cy-bL/2);
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(160,180,200,0.3)';ctx.lineWidth=1.2;ctx.stroke();
+  // Barge label
+  ctx.save();ctx.translate(bx+bW/2,cy);ctx.rotate(-PI/2);
+  ctx.font='700 '+Math.max(8,10*scale)+'px Orbitron,sans-serif';ctx.fillStyle='rgba(160,180,200,0.2)';
+  ctx.textAlign='center';ctx.fillText('부  선',0,3);ctx.restore();
+  // Barge cross lines
+  for(let i=1;i<6;i++){const yy=cy-bL/2+(bL/6)*i;
+    ctx.strokeStyle='rgba(140,160,180,0.06)';ctx.lineWidth=0.5;
+    ctx.beginPath();ctx.moveTo(bx+3,yy);ctx.lineTo(bx+bW-3,yy);ctx.stroke();}
+
+  // Tugboat hull
+  const tg=ctx.createLinearGradient(tx,0,tx+tW,0);
+  tg.addColorStop(0,'#2d6a72');tg.addColorStop(0.5,'#3d8a90');tg.addColorStop(1,'#2d6a72');
+  ctx.fillStyle=tg;
+  // Stern aligned with barge stern
+  const tTop=cy+bL/2-tL;
+  ctx.beginPath();
+  ctx.moveTo(tx+tW/2,tTop-6);// bow point
+  ctx.bezierCurveTo(tx+tW,tTop-2,tx+tW,tTop+tL*0.3,tx+tW,tTop+tL*0.5);
+  ctx.lineTo(tx+tW,cy+bL/2-4);ctx.quadraticCurveTo(tx+tW,cy+bL/2,tx+tW-3,cy+bL/2);
+  ctx.lineTo(tx+3,cy+bL/2);ctx.quadraticCurveTo(tx,cy+bL/2,tx,cy+bL/2-4);
+  ctx.lineTo(tx,tTop+tL*0.5);ctx.bezierCurveTo(tx,tTop+tL*0.3,tx,tTop-2,tx+tW/2,tTop-6);
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(0,200,150,0.35)';ctx.lineWidth=1;ctx.stroke();
+  // Tug wheelhouse
+  ctx.fillStyle='rgba(0,200,150,0.12)';
+  ctx.beginPath();ctx.roundRect(tx+tW*0.2,tTop+tL*0.25,tW*0.6,tL*0.2,2);ctx.fill();
+  ctx.strokeStyle='rgba(0,200,150,0.25)';ctx.lineWidth=0.6;
+  ctx.beginPath();ctx.roundRect(tx+tW*0.2,tTop+tL*0.25,tW*0.6,tL*0.2,2);ctx.stroke();
+  // Tug label
+  ctx.font='600 '+Math.max(6,7*scale)+'px Orbitron,sans-serif';ctx.fillStyle='rgba(200,240,230,0.4)';
+  ctx.textAlign='center';ctx.fillText('예인선',tx+tW/2,tTop+tL*0.42);
+  // Propeller indicators
+  const ppy=cy+bL/2-4*scale;
+  ctx.beginPath();ctx.arc(tx+tW*0.3,ppy,2.5*scale,0,PI*2);
+  ctx.fillStyle='rgba(0,200,150,0.3)';ctx.fill();ctx.strokeStyle='rgba(0,200,150,0.5)';ctx.lineWidth=0.8;ctx.stroke();
+  ctx.beginPath();ctx.arc(tx+tW*0.7,ppy,2.5*scale,0,PI*2);
+  ctx.fillStyle='rgba(0,200,150,0.3)';ctx.fill();ctx.strokeStyle='rgba(0,200,150,0.5)';ctx.stroke();
+  // Spinning blades
+  for(let s=0;s<2;s++){const ppx=tx+tW*(s===0?0.3:0.7);
+    for(let b=0;b<3;b++){const ba=frame*0.12+(PI*2/3)*b+(s?PI/4:0);
+      ctx.beginPath();ctx.moveTo(ppx,ppy);ctx.lineTo(ppx+Math.cos(ba)*2.5*scale,ppy+Math.sin(ba)*2.5*scale);
+      ctx.strokeStyle='rgba(140,240,220,0.4)';ctx.lineWidth=1;ctx.stroke();}}
+  ctx.font='500 '+Math.max(4,5*scale)+'px Orbitron,sans-serif';ctx.fillStyle='rgba(0,200,150,0.4)';
+  ctx.textAlign='center';ctx.fillText('좌',tx+tW*0.3,ppy+5*scale);ctx.fillText('우',tx+tW*0.7,ppy+5*scale);
+
+  // Fenders between barge and tug
+  for(let i=0;i<3;i++){const fy=tTop+tL*0.15+i*tL*0.35;
+    ctx.fillStyle='rgba(255,200,0,0.25)';ctx.beginPath();ctx.roundRect(tx-2,fy-2,4,5,1);ctx.fill();}
+
+  ctx.restore();
+  return {bx,bW,tx,tW,totalW,bL,tL,tTop,cx,cy};
+}
+
+// ── Phase-specific drawings ──
+function drawPhase(W,H){
+  const p=PH[cur];const mode=p.mode;
+
+  if(mode==='center'){
+    const u=drawUnit(W*0.55,H*0.5,1.8,true);
+    const sc=1.8,bW=26.5*sc,tW=9.5*sc,tw=bW+tW;
+    const lx=u.bx,rx=lx+tw;
+    // Barge center line
+    const bcx=lx+bW/2;ctx.setLineDash([4,3]);
+    ctx.strokeStyle='rgba(255,213,0,0.5)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(bcx,u.cy-u.bL/2-25);ctx.lineTo(bcx,u.cy+u.bL/2+25);ctx.stroke();
+    // Tug center line
+    const tcx=u.tx+tW/2;ctx.strokeStyle='rgba(0,200,150,0.5)';
+    ctx.beginPath();ctx.moveTo(tcx,u.tTop-20);ctx.lineTo(tcx,u.cy+u.bL/2+25);ctx.stroke();
+    // Combined center line
+    const ccx=lx+tw/2;ctx.strokeStyle='rgba(0,212,255,0.7)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(ccx,u.cy-u.bL/2-30);ctx.lineTo(ccx,u.cy+u.bL/2+30);ctx.stroke();
+    ctx.setLineDash([]);
+    // Dimension lines at bottom
+    const dy=u.cy+u.bL/2+50;
+    ctx.strokeStyle='rgba(200,220,240,0.3)';ctx.lineWidth=0.8;
+    // Barge width
+    ctx.beginPath();ctx.moveTo(lx,dy-5);ctx.lineTo(lx,dy+5);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(lx+bW,dy-5);ctx.lineTo(lx+bW,dy+5);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(lx,dy);ctx.lineTo(lx+bW,dy);ctx.stroke();
+    ctx.font='600 10px Orbitron,sans-serif';ctx.fillStyle='#ffd500';ctx.textAlign='center';
+    ctx.fillText('26.5 m',lx+bW/2,dy-8);
+    // Tug width
+    ctx.beginPath();ctx.moveTo(u.tx,dy-5);ctx.lineTo(u.tx,dy+5);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(rx,dy-5);ctx.lineTo(rx,dy+5);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(u.tx,dy);ctx.lineTo(rx,dy);ctx.stroke();
+    ctx.fillStyle='#00c896';ctx.fillText('9.5 m',u.tx+tW/2,dy-8);
+    // Total width
+    const dy2=dy+22;
+    ctx.beginPath();ctx.moveTo(lx,dy2-5);ctx.lineTo(lx,dy2+5);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(rx,dy2-5);ctx.lineTo(rx,dy2+5);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(lx,dy2);ctx.lineTo(rx,dy2);ctx.stroke();
+    ctx.fillStyle='#00d4ff';ctx.fillText('36 m (합산)',lx+tw/2,dy2-8);
+    // Center markers
+    const dy3=dy2+22;
+    ctx.fillStyle='#ffd500';ctx.fillText('← 13.25 m →',bcx,dy3);
+    ctx.fillStyle='#00d4ff';ctx.fillText('← 18 m →',ccx,dy3+14);
+    ctx.fillStyle='#00c896';ctx.fillText('4.75 m →',tcx,dy3);
+    // Labels
+    ctx.font='500 9px "IBM Plex Sans",sans-serif';
+    ctx.fillStyle='rgba(255,213,0,0.6)';ctx.textAlign='center';ctx.fillText('부선 중심선',bcx,u.cy-u.bL/2-30);
+    ctx.fillStyle='rgba(0,200,150,0.6)';ctx.fillText('예인선 중심선',tcx,u.tTop-25);
+    ctx.fillStyle='rgba(0,212,255,0.8)';ctx.fillText('합산 중심선',ccx,u.cy-u.bL/2-35);
+  }
+
+  else if(mode==='angle'){
+    drawUnit(W*0.6,H*0.5,1.6);
+    // Angle guide on left
+    const ox=W*0.18,oy=H*0.35,r=80;
+    const angs=[0,22.5,45,67.5,90];
+    const cols=['#00ff88','#00c896','#ffd500','#ff8844','#ff4455'];
+    const pu=0.6+Math.sin(frame*0.04)*0.4;
+    angs.forEach((a,i)=>{const rad=-a*PI/180;
+      ctx.strokeStyle=cols[i]+'88';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox+Math.cos(rad)*r,oy+Math.sin(rad)*r);ctx.stroke();
+      const lx=ox+Math.cos(rad)*(r+14),ly=oy+Math.sin(rad)*(r+14);
+      ctx.font='600 10px Orbitron,sans-serif';ctx.fillStyle=cols[i];ctx.textAlign='center';ctx.fillText(a+'°',lx,ly+3);});
+    ctx.font='700 11px Orbitron,sans-serif';ctx.fillStyle='rgba(0,200,150,0.7)';ctx.textAlign='center';
+    ctx.fillText('각도 안내',ox,oy-r-10);
+    // Dashed arc
+    ctx.beginPath();ctx.arc(ox,oy,r*0.7,0,-PI/2,true);ctx.strokeStyle='rgba(0,200,150,0.15)';ctx.lineWidth=0.8;ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([]);
+  }
+
+  else if(mode==='position'){
+    // Show tug at stern vs amidships comparison
+    ctx.font='700 11px Orbitron,sans-serif';ctx.fillStyle='rgba(0,200,150,0.7)';ctx.textAlign='center';
+    ctx.fillText('올바름: 예인선 선미 위치',W*0.4,H*0.12);
+    drawUnit(W*0.4,H*0.42,1.3);
+    // Green check
+    ctx.font='24px sans-serif';ctx.fillStyle='#00ff88';ctx.textAlign='center';ctx.fillText('✓',W*0.4+80,H*0.42);
+
+    ctx.font='700 11px Orbitron,sans-serif';ctx.fillStyle='rgba(255,68,85,0.7)';
+    ctx.fillText('잘못됨: 예인선 중앙 위치',W*0.4,H*0.62);
+    // Draw wrong version (tug centered)
+    const u2cx=W*0.4,u2cy=H*0.82,sc2=1.3;
+    const bW2=26.5*sc2,tW2=9.5*sc2,bL2=80*sc2,tL2=35*sc2;
+    const bx2=u2cx-(bW2+tW2)/2;
+    // Barge
+    ctx.fillStyle='#2a3e52';ctx.beginPath();ctx.roundRect(bx2,u2cy-bL2/2,bW2,bL2,4);ctx.fill();
+    ctx.strokeStyle='rgba(160,180,200,0.2)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx2,u2cy-bL2/2,bW2,bL2,4);ctx.stroke();
+    // Tug at middle
+    const tx2=bx2+bW2;
+    ctx.fillStyle='#2d6a72';ctx.beginPath();ctx.roundRect(tx2,u2cy-tL2/2,tW2,tL2,4);ctx.fill();
+    ctx.strokeStyle='rgba(255,68,85,0.3)';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(tx2,u2cy-tL2/2,tW2,tL2,4);ctx.stroke();
+    // Red X
+    ctx.font='24px sans-serif';ctx.fillStyle='#ff4455';ctx.textAlign='center';ctx.fillText('✗',u2cx+80,u2cy);
+  }
+
+  else if(mode==='forward'){
+    const u=drawUnit(W*0.55,H*0.5,1.8);
+    // Heading arrow UP
+    const pu=0.5+Math.sin(frame*0.05)*0.5;
+    ctx.strokeStyle=`rgba(0,200,150,${(0.4+pu*0.3).toFixed(2)})`;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(u.cx,u.cy-u.bL/2-10);ctx.lineTo(u.cx,u.cy-u.bL/2-50);ctx.stroke();
+    ctx.fillStyle=`rgba(0,200,150,${(0.5+pu*0.3).toFixed(2)})`;
+    ctx.beginPath();ctx.moveTo(u.cx,u.cy-u.bL/2-55);ctx.lineTo(u.cx-6,u.cy-u.bL/2-45);ctx.lineTo(u.cx+6,u.cy-u.bL/2-45);ctx.closePath();ctx.fill();
+    ctx.font='700 12px Orbitron,sans-serif';ctx.fillStyle='rgba(0,200,150,0.7)';ctx.textAlign='center';
+    ctx.fillText('전진 ▲',u.cx,u.cy-u.bL/2-60);
+    // STR labels at stern
+    const sy=u.cy+u.bL/2+20;
+    ctx.font='600 10px Orbitron,sans-serif';
+    ctx.fillStyle='#00d4ff';ctx.textAlign='center';ctx.fillText('우현: 전진 70°',u.tx+u.tW*1.8*0.7,sy);
+    ctx.fillStyle='#ffd500';ctx.fillText('좌현: 전진 90°',u.tx+u.tW*1.8*0.3,sy);
+    // Thrust arrows
+    drawThrustArrow(u.tx+u.tW*1.8*0.3,u.cy+u.bL/2-8,-PI/2,20,'#ffd500');
+    drawThrustArrow(u.tx+u.tW*1.8*0.7,u.cy+u.bL/2-8,-PI/2*0.78,18,'#00d4ff');
+  }
+
+  else if(mode==='stop'){
+    const u=drawUnit(W*0.55,H*0.5,1.8);
+    const pu=0.5+Math.sin(frame*0.08)*0.5;
+    // STOP indicator
+    ctx.font='700 14px Orbitron,sans-serif';ctx.fillStyle=`rgba(255,68,85,${(0.5+pu*0.4).toFixed(2)})`;
+    ctx.textAlign='center';ctx.fillText('비상정지',u.cx,u.cy-u.bL/2-40);
+    // Reverse arrows
+    const sy=u.cy+u.bL/2+20;
+    ctx.font='600 10px Orbitron,sans-serif';
+    ctx.fillStyle='#ff4455';ctx.textAlign='center';ctx.fillText('우현: 후진 90°',u.tx+u.tW*1.8*0.7,sy);
+    ctx.fillStyle='#ff8844';ctx.fillText('좌현: 후진 60~20°',u.tx+u.tW*1.8*0.3,sy);
+    drawThrustArrow(u.tx+u.tW*1.8*0.3,u.cy+u.bL/2-8,PI/2,20,'#ff8844');
+    drawThrustArrow(u.tx+u.tW*1.8*0.7,u.cy+u.bL/2-8,PI/2,22,'#ff4455');
+  }
+
+  else if(mode==='reverse'){
+    const u=drawUnit(W*0.55,H*0.5,1.8);
+    const pu=0.5+Math.sin(frame*0.05)*0.5;
+    // Reverse heading arrow DOWN
+    ctx.strokeStyle=`rgba(255,136,68,${(0.4+pu*0.3).toFixed(2)})`;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(u.cx,u.cy+u.bL/2+10);ctx.lineTo(u.cx,u.cy+u.bL/2+50);ctx.stroke();
+    ctx.fillStyle=`rgba(255,136,68,${(0.5+pu*0.3).toFixed(2)})`;
+    ctx.beginPath();ctx.moveTo(u.cx,u.cy+u.bL/2+55);ctx.lineTo(u.cx-6,u.cy+u.bL/2+45);ctx.lineTo(u.cx+6,u.cy+u.bL/2+45);ctx.closePath();ctx.fill();
+    ctx.font='700 12px Orbitron,sans-serif';ctx.fillStyle='rgba(255,136,68,0.7)';ctx.textAlign='center';
+    ctx.fillText('후진 ▼',u.cx,u.cy+u.bL/2+68);
+    const sy=u.cy+u.bL/2+20;
+    ctx.font='600 10px Orbitron,sans-serif';
+    ctx.fillStyle='#ff8844';ctx.textAlign='center';
+    ctx.fillText('우현: 후진 70~75°',u.tx+u.tW*1.8*0.7,sy);ctx.fillText('좌현: 후진 70~75°',u.tx+u.tW*1.8*0.3,sy);
+    drawThrustArrow(u.tx+u.tW*1.8*0.3,u.cy+u.bL/2-8,PI/2,18,'#ff8844');
+    drawThrustArrow(u.tx+u.tW*1.8*0.7,u.cy+u.bL/2-8,PI/2,18,'#ff8844');
+  }
+
+  else if(mode==='tugline'){
+    const sc=1.0,bW=26.5*sc,tW=9.5*sc,tw=bW+tW;
+    const states=[
+      {label:'매우 안전',col:'#00ff88',y:H*0.18,ang:8},
+      {label:'안전 — 각도 조정 필요',col:'#ffd500',y:H*0.48,ang:25},
+      {label:'매우 위험',col:'#ff4455',y:H*0.78,ang:50}];
+    states.forEach(s=>{
+      const cx=W*0.55,cy=s.y;
+      // Simple barge rect
+      ctx.fillStyle='#2a3e52';ctx.beginPath();ctx.roundRect(cx-tw/2,cy-35,bW,70,3);ctx.fill();
+      ctx.strokeStyle='rgba(160,180,200,0.2)';ctx.lineWidth=0.8;ctx.beginPath();ctx.roundRect(cx-tw/2,cy-35,bW,70,3);ctx.stroke();
+      // Simple tug rect
+      ctx.fillStyle='#2d6a72';ctx.beginPath();ctx.roundRect(cx-tw/2+bW,cy-12,tW,47,3);ctx.fill();
+      ctx.strokeStyle='rgba(0,200,150,0.3)';ctx.lineWidth=0.8;ctx.beginPath();ctx.roundRect(cx-tw/2+bW,cy-12,tW,47,3);ctx.stroke();
+      // Rope line at angle
+      const ropeSx=cx-tw/2+bW+tW/2, ropeSy=cy+20;
+      const ropeLen=60;
+      const ra=s.ang*PI/180;
+      const ropeEx=ropeSx+Math.sin(ra)*ropeLen, ropeEy=ropeSy+Math.cos(ra)*ropeLen;
+      ctx.setLineDash([5,3]);ctx.strokeStyle=s.col;ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(ropeSx,ropeSy);ctx.lineTo(ropeEx,ropeEy);ctx.stroke();ctx.setLineDash([]);
+      // Label
+      ctx.font='700 10px Orbitron,sans-serif';ctx.fillStyle=s.col;ctx.textAlign='left';
+      ctx.fillText(s.label,cx-tw/2-120,cy+4);
+      // Angle arc
+      ctx.beginPath();ctx.arc(ropeSx,ropeSy,18,PI/2-ra,PI/2);
+      ctx.strokeStyle=s.col+'88';ctx.lineWidth=1;ctx.stroke();
+      ctx.font='500 8px "IBM Plex Sans",sans-serif';ctx.fillStyle=s.col;ctx.textAlign='left';
+      ctx.fillText(s.ang+'°',ropeSx+20,ropeSy+16);
+    });
+  }
+
+  else if(mode==='heading'){
+    const u=drawUnit(W*0.55,H*0.5,1.8);
+    const sc=1.8,bW=26.5*sc,tW=9.5*sc,tw=bW+tW;
+    const lx=u.bx;
+    // Combined CL
+    const ccx=lx+tw/2;
+    ctx.setLineDash([4,3]);ctx.strokeStyle='rgba(0,212,255,0.7)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(ccx,u.cy-u.bL/2-60);ctx.lineTo(ccx,u.cy+u.bL/2+20);ctx.stroke();ctx.setLineDash([]);
+    // Heading arrow along combined CL
+    const pu=0.5+Math.sin(frame*0.05)*0.5;
+    ctx.strokeStyle=`rgba(0,255,136,${(0.5+pu*0.3).toFixed(2)})`;ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(ccx,u.cy-u.bL/2-15);ctx.lineTo(ccx,u.cy-u.bL/2-55);ctx.stroke();
+    ctx.fillStyle=`rgba(0,255,136,${(0.6+pu*0.3).toFixed(2)})`;
+    ctx.beginPath();ctx.moveTo(ccx,u.cy-u.bL/2-62);ctx.lineTo(ccx-7,u.cy-u.bL/2-50);ctx.lineTo(ccx+7,u.cy-u.bL/2-50);ctx.closePath();ctx.fill();
+    ctx.font='700 12px Orbitron,sans-serif';ctx.fillStyle='rgba(0,255,136,0.8)';ctx.textAlign='center';
+    ctx.fillText('실제 침로',ccx,u.cy-u.bL/2-68);
+    ctx.font='500 9px "IBM Plex Sans",sans-serif';ctx.fillStyle='rgba(0,212,255,0.6)';
+    ctx.fillText('↑ 합산 중심선 ↑',ccx,u.cy-u.bL/2-80);
+    // Cross-out individual CL
+    const bcx=lx+bW/2;
+    ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(255,68,85,0.3)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(bcx,u.cy-u.bL/2-20);ctx.lineTo(bcx,u.cy-u.bL/2-45);ctx.stroke();ctx.setLineDash([]);
+    ctx.font='500 8px "IBM Plex Sans",sans-serif';ctx.fillStyle='rgba(255,68,85,0.5)';ctx.textAlign='center';
+    ctx.fillText('✗ 이 선이 아님',bcx,u.cy-u.bL/2-50);
+  }
+}
+
+function drawThrustArrow(x,y,angle,len,col){
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  ctx.strokeStyle=col+'aa';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len,0);ctx.stroke();
+  ctx.fillStyle=col;
+  ctx.beginPath();ctx.moveTo(len+4,0);ctx.lineTo(len-4,-4);ctx.lineTo(len-4,4);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+
+// ── MAIN ──
+function mainDraw(){
+  const W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
+  drawPhase(W,H);
+  frame++;requestAnimationFrame(mainDraw);
+}
+upUI();drawSea();mainDraw();
+</script>
+</body>
+</html>
